@@ -129,7 +129,7 @@ The [performance evaluation](docs/PERFORMANCE.md) compares equivalent queries on
 
 ## Build and test
 
-With JDK 25 and Docker running, use the Gradle 9.3.1 Wrapper on macOS or Linux.
+With JDK 25 and Docker running, use the Gradle 9.9.4 Wrapper on macOS or Linux.
 
 ```sh
 ./gradlew clean build --max-workers=2
@@ -139,7 +139,7 @@ Testcontainers starts fresh MySQL 8.4.11 instances on dynamic ports and runs the
 
 The build generates local test results at `build/reports/tests/test/index.html`. Run `./gradlew jacocoTestReport --max-workers=2` to request coverage directly. JaCoCo writes `build/reports/jacoco/test/html/index.html` and `build/reports/jacoco/test/jacocoTestReport.xml`.
 
-[GitHub Actions](.github/workflows/build.yml) runs the build on pushes and pull requests. [Dependabot](.github/dependabot.yml) checks Gradle, GitHub Actions, Docker and Compose weekly. Keep the Compose MySQL tag and [Testcontainers configuration](src/test/java/com/martin/aleksandrov/EVChargingStationAPI/MySqlTestConfiguration.java) in sync.
+[GitHub Actions](.github/workflows/build.yml) runs the build on pushes and pull requests. Automated [Dependabot version update PRs](.github/dependabot.yml) are disabled. Security alerts are managed separately in GitHub. Keep the Compose MySQL tag and [Testcontainers configuration](src/test/java/com/martin/aleksandrov/EVChargingStationAPI/MySqlTestConfiguration.java) in sync.
 
 ## Configuration and shutdown
 
