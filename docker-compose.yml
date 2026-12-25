@@ -1,6 +1,6 @@
 services:
   mysql:
-    image: mysql:8.4.11
+    image: mysql:26.10.0.1
     environment:
       MYSQL_DATABASE: ev_charging_station
       MYSQL_USER: ev_demo
