@@ -1,19 +1,26 @@
 package com.martin.aleksandrov.EVChargingStationAPI.services.impl;
 
+import com.martin.aleksandrov.EVChargingStationAPI.MySqlTestConfiguration;
 import com.martin.aleksandrov.EVChargingStationAPI.exceptions.ChargingStationNotFoundException;
 import com.martin.aleksandrov.EVChargingStationAPI.models.dtos.ChargingStationDto;
 import com.martin.aleksandrov.EVChargingStationAPI.repositories.ChargingStationRepository;
 import com.martin.aleksandrov.EVChargingStationAPI.services.ChargingStationService;
 import org.apache.coyote.BadRequestException;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.transaction.annotation.Transactional;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@AutoConfigureMockMvc
+@Import(MySqlTestConfiguration.class)
+@Transactional
 class ChargingStationServiceImplTest {
 
     @Autowired
@@ -31,19 +38,12 @@ class ChargingStationServiceImplTest {
 
     @BeforeEach
     void setUp() throws BadRequestException {
-        this.stationRepository.deleteAll();
-
         stationDto.setUniqueId(TEST_ID);
         stationDto.setLatitude(TEST_LATITUDE);
         stationDto.setLongitude(TEST_LONGITUDE);
         stationDto.setZipcode(TEST_ZIPCODE);
 
         this.stationService.createNewChargingStation(stationDto);
-    }
-
-    @AfterEach
-    void tearDown() {
-        this.stationRepository.deleteAll();
     }
 
     @Test
@@ -58,7 +58,7 @@ class ChargingStationServiceImplTest {
         assertEquals(1, this.stationRepository.count(),
                 "Test before adding the new charging station");
 
-//        Creating a new station and now the repository count must be 1
+        // A second station should increase the count to two.
         this.stationService.createNewChargingStation(stationTestDto);
         assertEquals(2, this.stationRepository.count(),
                 "Test after adding the new charging station");
@@ -156,23 +156,31 @@ class ChargingStationServiceImplTest {
 
         this.stationService.createNewChargingStation(stationTestDtoSec);
 
-//        Testing parameters for searching charging stations near
         double latitude = 42.975938;
         double longitude = 25.126348;
         int twoKm = 2000;
         int tenKm = 10000;
         int twentyKm = 20000;
 
-//        There is no charging station in range of 2000m (2km)
-        assertEquals(0, this.stationService.getNearStationsByGeolocationAndDistance(latitude, longitude, twoKm).size(),
-                "There is no charging station in range of 2km");
+        assertThat(stationService.getNearStationsByGeolocationAndDistance(latitude, longitude, twoKm))
+                .isEmpty();
+        assertThat(stationService.getNearStationsByGeolocationAndDistance(latitude, longitude, tenKm))
+                .extracting(ChargingStationDto::getUniqueId).containsExactly(TEST_ID);
 
-//        There is 1 charging station in range of 10000m (10km)
-        assertEquals(1, this.stationService.getNearStationsByGeolocationAndDistance(latitude, longitude, tenKm).size(),
-                "There must be 1 charging station in range of 10km");
+        // Both stations are within 20,000 metres (20 km), nearest first.
+        assertThat(stationService.getNearStationsByGeolocationAndDistance(latitude, longitude, twentyKm))
+                .extracting(ChargingStationDto::getUniqueId).containsExactly(TEST_ID, "id_Gabrovo");
+    }
 
-//        There is 2 charging station in range of 2000m (20km)
-        assertEquals(2, this.stationService.getNearStationsByGeolocationAndDistance(latitude, longitude, twentyKm).size(),
-                "There must be 2 charging station in range of 20km");
+    @Test
+    void returnsAtMostOneHundredMatches() throws BadRequestException {
+        for (int i = 0; i < 100; i++) {
+            stationDto.setUniqueId("extra_" + i);
+            stationService.createNewChargingStation(stationDto);
+        }
+
+        assertEquals(101, stationRepository.count());
+        assertThat(stationService.getNearStationsByGeolocationAndDistance(TEST_LATITUDE, TEST_LONGITUDE, 1))
+                .hasSize(100);
     }
 }

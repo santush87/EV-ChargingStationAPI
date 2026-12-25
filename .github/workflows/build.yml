@@ -1,0 +1,30 @@
+name: Java build
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Check Compose and Testcontainers MySQL versions
+        run: |
+          docker compose config --quiet
+          image=$(docker compose config --images | grep '^mysql:')
+          grep -Fq "new MySQLContainer(\"$image\")" src/test/java/com/martin/aleksandrov/EVChargingStationAPI/MySqlTestConfiguration.java
+      - run: ./gradlew clean build
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: test-and-coverage-reports
+          path: |
+            build/reports/tests/test/
+            build/reports/jacoco/test/

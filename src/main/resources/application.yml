@@ -1,19 +1,21 @@
 spring:
-    application:
-        name: EV-ChargingStationAPI
-    datasource:
-        driver-class-name: com.mysql.cj.jdbc.Driver
-        url: jdbc:mysql://localhost:3306/ev_charging_station?createDatabaseIfNotExist=true
-        username: root
-        password: ${MYSQL_PASS}
-    jpa:
-        defer-datasource-initialization: true
-        hibernate:
-            ddl-auto: update
+  application:
+    name: EV-ChargingStationAPI
+  datasource:
+    url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3307}/ev_charging_station
+    username: ev_demo
+    password: ${MYSQL_PASSWORD:local-demo-only}
+  jackson:
+    deserialization:
+      accept-float-as-int: false
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    baseline-on-migrate: false
+    clean-disabled: true
 
-            dialect: org.hibernate.dialect.MySQL8Dialect
-            format_sql: true
-            show_sql: false
-        sql:
-            init:
-                mode: never
+springdoc:
+  default-produces-media-type: application/json
+  override-with-generic-response: false

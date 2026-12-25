@@ -3,8 +3,6 @@ package com.martin.aleksandrov.EVChargingStationAPI.models.entities;
 import jakarta.persistence.*;
 import lombok.Getter;
 
-import org.hibernate.annotations.GenericGenerator;
-
 import org.locationtech.jts.geom.Coordinate;
 import org.locationtech.jts.geom.GeometryFactory;
 import org.locationtech.jts.geom.Point;
@@ -16,12 +14,14 @@ import org.locationtech.jts.geom.PrecisionModel;
 public class ChargingStationEntity {
 
     @Id
-    @GeneratedValue(generator = "uuid-string")
-    @GenericGenerator(name = "uuid-string",
-            strategy = "org.hibernate.id.UUIDGenerator")
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(length = 36)
     private String id;
 
-    @Column(unique = true)
+    @Version
+    private long version;
+
+    @Column(unique = true, nullable = false)
     private String uniqueId;
 
     @Column(nullable = false)
@@ -33,13 +33,8 @@ public class ChargingStationEntity {
     @Column(nullable = false)
     private String zipcode;
 
-    @Column(nullable = false)
+    @Column(nullable = false, columnDefinition = "POINT")
     private Point point;
-
-    public ChargingStationEntity setId(String id) {
-        this.id = id;
-        return this;
-    }
 
     public ChargingStationEntity setUniqueId(String uniqueId) {
         this.uniqueId = uniqueId;
@@ -70,7 +65,7 @@ public class ChargingStationEntity {
         return this;
     }
 
-    // create the recalculate method to update gemPoint accoring to current latitude and longitude values
+    // JTS uses longitude for X and latitude for Y.
     private void recalculate() {
         if (latitude != null && longitude != null) {
             GeometryFactory geomFactory = new GeometryFactory(new PrecisionModel(), 4326);
